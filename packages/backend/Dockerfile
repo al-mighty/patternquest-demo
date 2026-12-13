@@ -3,10 +3,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared ./packages/shared
 COPY packages/backend ./packages/backend
-RUN npm ci --no-fund --no-audit
-RUN ./node_modules/.bin/tsc -p packages/shared --skipLibCheck && \
+RUN npm ci --omit=dev --no-fund --no-audit && \
+    npm install -g "typescript@$(node -p "require('./package-lock.json').packages['node_modules/typescript'].version")"
+RUN tsc -p packages/shared --skipLibCheck && \
     npm pkg set main=dist/index.js types=dist/index.d.ts -w packages/shared && \
-    npm run build -w packages/backend && npm prune --omit=dev --no-fund --no-audit
+    npm run build -w packages/backend
 FROM node:22-alpine
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
