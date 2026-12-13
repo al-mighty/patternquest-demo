@@ -1,10 +1,11 @@
 import { Controller, Post, Get, Param, Body, HttpException, HttpStatus } from '@nestjs/common';
+import { GameGateway } from './game.gateway';
 import { GameService } from './game.service';
 import { StartGameDto, SubmitAnswerDto } from '@logiclike/shared';
 
 @Controller('game')
 export class GameController {
-  constructor(private readonly gameService: GameService) {}
+  constructor(private readonly gameService: GameService, private readonly gateway: GameGateway) {}
 
   @Post('start')
   start(@Body() body: unknown) {
@@ -19,6 +20,7 @@ export class GameController {
     if (!parsed.success) throw new HttpException(parsed.error.message, HttpStatus.BAD_REQUEST);
     const result = this.gameService.submitAnswer(parsed.data.sessionId, parsed.data.answerIndex);
     if (!result) throw new HttpException('Session not found', HttpStatus.NOT_FOUND);
+    this.gateway.broadcastLeaderboard();
     return result;
   }
 
